@@ -4,7 +4,7 @@ A private family location viewer with a Chinese mobile interface, foreground bro
 
 ## Local demo
 
-Use Node.js 22.13+ from the project root. The demo has no runtime dependencies. Run npm ci once for the PostgreSQL test dependency.
+Use Node.js 22.13+ from the project root. Run npm ci to install the pinned Leaflet browser library and the PostgreSQL test dependency. The deployment serves Leaflet from its own origin. Without npm installation the local demo can try integrity-checked assets from unpkg. Use npm run dev -- --memory for a temporary database.
 
 ```sh
 npm ci
@@ -47,7 +47,7 @@ Send the printed personal access code privately to its owner. Run only the gener
 
 1. Push the reviewed project to your Git repository. Import it on Vercel using Hobby for personal use, framework Other, project root and the included vercel.json. Static output is public and the function is api/family.js. Use Node 22.x or newer. npm run build checks source files locally and does not deploy.
 2. In Production environment variables set SUPABASE_URL to the exact https://PROJECT_REF.supabase.co project URL and SUPABASE_SECRET_KEY to a server-side sb_secret_ key from Supabase API Keys. Never enter the database password or a publishable key here. Keep production secrets out of previews and untrusted builds.
-3. Optionally set AMAP_KEY to an AMap Web Services key. Enabling it sends household coordinates to AMap for rendering. Otherwise the page shows a labeled relative diagram. Redeploy after changing variables.
+3. No map key is required. The browser loads visible OpenStreetMap tiles, sharing the viewed area and IP with the tile service. Coordinates, accuracy and navigation links work even if tiles fail. The old server-side static map route is optional and unused. Leave AMAP_KEY unset.
 4. Before using real data verify the access controls in TEST_PLAN.md with fictional members. Check platform logging and rate limits. Test both networks independently. A working Vercel URL in one region does not establish mainland connectivity.
 
 ## Phone setup on HTTPS
@@ -57,3 +57,9 @@ Log in with your own access code. Expand 连接 Overland 或 OwnTracks and choos
 Allow background location only after consent. Verify a foreground fix first, then test lock screen and offline recovery. Web logout does not stop a paired app. Pause in FamilyLoc to clear the location and revoke the token, then disable tracking on the phone. If offline, retry pause after reconnecting.
 
 [Architecture](ARCHITECTURE.md) · [Requirements](REQUIREMENTS.md) · [Test plan](TEST_PLAN.md) · [Maintenance](AGENTS.md)
+
+## Location and navigation
+
+Select a member to center the map and see their last known WGS84 fix. 查看全部 fits everyone. Green is under 5 minutes, amber is 5 to under 30 minutes and red is at least 30 minutes old. Copy includes UTC time and accuracy. Open navigation sends the selected point to the chosen provider. AMap uses a WGS84 pin, then tap 导航. Confirm the pin in the destination app before relying on directions. A last fix may be stale or inaccurate even when delivery succeeds.
+
+[OpenStreetMap contributors](https://www.openstreetmap.org/copyright) provide map data. Respect the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). No prefetching, offline packs or service guarantee. Test mainland connectivity separately.

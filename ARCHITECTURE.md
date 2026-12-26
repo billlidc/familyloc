@@ -27,7 +27,9 @@ iPhone 优先用 [Overland](https://overland.p3k.app/api) 的 Bearer 和 GeoJSON
 
 访问码是 256 位随机持有者凭证，仅在页面内存保留，数据库存 SHA-256 摘要。服务器由摘要确定成员和家庭。设备授权原子换码、清空位置并写入授权时间。更新同时匹配设备摘要、采样时间大于当前值、采样时间不早于本次授权。依赖设备自动校时，恶意设备仍可能伪造自己的位置。设备更换会丢弃原位置。没有端到端加密，服务端与数据库管理员可见坐标，备份与日志须单独管理。轮询意味着其他已打开页面最多通常延迟约 30 秒，已获取的副本无法远程收回。
 
-[高德静态图](https://lbs.amap.com/api/webservice/guide/api/staticmaps/)支持最多 10 个标注，点成员居中，四级缩放。仅接受 WGS84，按经度、纬度传入[官方 GPS 转换](https://lbs.amap.com/api/webservice/guide/api/convert)，中国大陆显示 GCJ-02，加拿大原样。东西半球分支只覆盖本项目两地假设，其他国家需另测。禁止重复转换已偏移坐标。服务端代理仅接受家庭成员 ID，不接受任意地图 URL。启用后高德收到同家庭坐标，未传姓名。[基础 LBS 配额](https://lbs.amap.com/upgrade)个人认证档每月 15 万次共享，须核对非商业授权、QPS、海外覆盖和当前控制台。没有 Key 或服务失败时显示相对位置，不能当街道地图。
+当前前端使用 Leaflet 1.9.4 和 [OpenStreetMap 图块](https://operations.osmfoundation.org/policies/tiles/)。地图使用原始 WGS84，浏览器请求视野内的图块，OSM 可获知地图区域和 IP。开启地图导航才向用户选择的提供方传递具体坐标。高德标注链接使用 coordinate=wgs84 和经度在前的顺序，Apple 与 Google 用纬度在前的顺序。地图不可用时仍可展示和复制位置。第三方底图不保证可用，尤其需测试大陆网络。
+
+旧版备用接口（前端不调用）使用[高德静态图](https://lbs.amap.com/api/webservice/guide/api/staticmaps/)支持最多 10 个标注，点成员居中，四级缩放。仅接受 WGS84，按经度、纬度传入[官方 GPS 转换](https://lbs.amap.com/api/webservice/guide/api/convert)，中国大陆显示 GCJ-02，加拿大原样。东西半球分支只覆盖本项目两地假设，其他国家需另测。禁止重复转换已偏移坐标。服务端代理仅接受家庭成员 ID，不接受任意地图 URL。启用后高德收到同家庭坐标，未传姓名。[基础 LBS 配额](https://lbs.amap.com/upgrade)个人认证档每月 15 万次共享，须核对非商业授权、QPS、海外覆盖和当前控制台。没有 Key 或服务失败时显示相对位置，不能当街道地图。
 
 ## 客户端取舍
 

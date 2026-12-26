@@ -1,7 +1,8 @@
+import { prepareLeaflet, demoPage } from './lib/leaflet.js'
 import { fromNode } from './lib/http.js'
 import { smoke, verifyHttp } from './smoke.js'
 import { DatabaseSync } from 'node:sqlite'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { handle, hash } from './api.js'
 import { pathToFileURL } from 'node:url'
@@ -65,22 +66,38 @@ export function server(store, env) {
           .end(Buffer.from(await r.arrayBuffer()))
         return
       }
-      const type = { '/': 'text/html', '/app.js': 'text/javascript', '/style.css': 'text/css' }[
-        req.url
-      ]
-      if (!type || typeof type !== 'string') {
+      const type = {
+        '/': 'text/html',
+        '/app.js': 'text/javascript',
+        '/locations.js': 'text/javascript',
+        '/map.js': 'text/javascript',
+        '/leaflet/leaflet.js': 'text/javascript',
+        '/leaflet/leaflet.css': 'text/css',
+        '/leaflet/LICENSE.txt': 'text/plain',
+        '/style.css': 'text/css'
+      }[req.url]
+      if (
+        !type ||
+        typeof type !== 'string' ||
+        (req.url.startsWith('/leaflet/') && !existsSync('public' + req.url))
+      ) {
         res.writeHead(404).end()
         return
       }
       res
         .writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' })
-        .end(readFileSync('public' + (req.url === '/' ? '/index.html' : req.url)))
+        .end(
+          req.url === '/'
+            ? demoPage(readFileSync('public/index.html', 'utf8'))
+            : readFileSync('public' + req.url)
+        )
     } catch {
       res.writeHead(500).end()
     }
   })
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  prepareLeaflet()
   if (process.argv.includes('--verify-http')) {
     const store = localStore()
     try {
@@ -91,17 +108,16 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   } else {
     if (process.argv.includes('--phone-test')) await import('./lan-receiver.js')
     const port = Number(process.env.PORT || 8787)
-    server(localStore('demo.sqlite'), { demo: true, AMAP_KEY: process.env.AMAP_KEY }).listen(
-      port,
-      '127.0.0.1',
-      () => {
-        smoke(port).catch((e) => {
-          console.error(e)
-          process.exit(1)
-        })
-        console.log('http://127.0.0.1:' + port)
-        for (const id of 'abcd') console.log(id, hash('demo-' + id))
-      }
-    )
+    server(localStore(process.argv.includes('--memory') ? ':memory:' : 'demo.sqlite'), {
+      demo: true,
+      AMAP_KEY: process.env.AMAP_KEY
+    }).listen(port, '127.0.0.1', () => {
+      smoke(port).catch((e) => {
+        console.error(e)
+        process.exit(1)
+      })
+      console.log('http://127.0.0.1:' + port)
+      for (const id of 'abcd') console.log(id, hash('demo-' + id))
+    })
   }
 }

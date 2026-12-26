@@ -1,3 +1,4 @@
+import { prepareLeaflet } from './lib/leaflet.js'
 import { readdirSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
@@ -7,14 +8,23 @@ for (const dir of ['.', 'api', 'lib', 'public', 'checks']) {
     execFileSync(process.execPath, ['--check', dir + '/' + file])
   }
 }
-assert.deepEqual(readdirSync('public').sort(), ['app.js', 'index.html', 'style.css'])
+prepareLeaflet()
+const assets = readdirSync('public', { recursive: true, withFileTypes: true })
+  .filter((f) => !f.isDirectory())
+  .map((f) => f.parentPath + '/' + f.name)
+for (const asset of assets)
+  assert.ok(
+    /^public\/(app\.js|map\.js|locations\.js|index\.html|style\.css|leaflet\/(leaflet\.(css|js)|LICENSE\.txt))$/.test(
+      asset
+    ),
+    asset
+  )
+for (const name of ['app.js', 'index.html', 'style.css', 'locations.js', 'map.js'])
+  assert.ok(assets.includes('public/' + name))
 assert.deepEqual(readdirSync('api'), ['family.js'])
 assert.equal(JSON.parse(readFileSync('vercel.json')).outputDirectory, 'public')
-for (const file of readdirSync('public')) {
-  assert.doesNotMatch(
-    readFileSync('public/' + file, 'utf8'),
-    /sb_secret_|SUPABASE_SECRET_KEY|AMAP_KEY/
-  )
+for (const file of assets) {
+  assert.doesNotMatch(readFileSync(file, 'utf8'), /sb_secret_|SUPABASE_SECRET_KEY|AMAP_KEY/)
 }
 
 const handler = (await import('./api/family.js')).default

@@ -81,47 +81,114 @@ input {
   background: #076958;
 }
 #map {
+  isolation: isolate;
   position: relative;
   overflow: hidden;
   border-radius: 20px;
   background: #e4ece8;
-  aspect-ratio: 12/7;
-}
-#plot,
-img {
-  width: 100%;
-  height: 100%;
-  display: block;
+  height: clamp(260px, 42vh, 420px);
 }
 #plot {
+  height: 100%;
+  width: 100%;
+  background: #e2ece7;
+}
+#plot:not(.leaflet-container) {
   display: grid;
   place-items: center;
   background:
-    linear-gradient(90deg, #ceddd6 1px, transparent 1px),
-    linear-gradient(#ceddd6 1px, transparent 1px);
+    linear-gradient(90deg, #d9e5df 1px, transparent 1px),
+    linear-gradient(#d9e5df 1px, transparent 1px);
   background-size: 32px 32px;
 }
-#tools {
+#fit {
   position: absolute;
-  right: 10px;
-  top: 10px;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  font-size: 14px;
+  box-shadow: 0 2px 6px #192f2c20;
 }
-#tools button {
+#caption:not(:empty) {
   display: block;
-  margin-bottom: 4px;
-  padding: 7px 12px;
-  font-weight: bold;
+  padding: 8px;
+  color: #894a17;
 }
-#caption {
-  position: absolute;
-  bottom: 8px;
-  left: 10px;
-  background: #fffffff0;
-  border-radius: 8px;
-  padding: 3px 8px;
+.map-pin {
+  border-radius: 50%;
+  background: #087565;
+  color: white;
+  font: bold 15px/28px system-ui;
+  text-align: center;
+  box-shadow: 0 2px 6px #192f2c55;
+  border: 3px solid white;
+}
+.map-pin.aging {
+  background: #aa6207;
+}
+.map-pin.stale {
+  background: #b23632;
+}
+.map-pin.selected {
+  outline: 3px solid #203835;
+}
+#fix {
+  background: white;
+  border-radius: 20px;
+  padding: 14px 18px;
+  margin-top: 12px;
+}
+#fix .line {
+  margin: 0;
+}
+#who {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#when {
+  margin: 6px 0 12px;
+  font-size: 13px;
+}
+#warning {
+  color: #992d26;
+  font-weight: 600;
+}
+.coords,
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.coords div {
   font-size: 12px;
+  color: #536966;
 }
-.pin,
+.coords b {
+  display: block;
+  color: #1c3934;
+  font-size: clamp(15px, 4.2vw, 20px);
+  font-variant-numeric: tabular-nums;
+}
+.actions {
+  margin-top: 14px;
+}
+#copyFix {
+  background: #e6f2ed;
+}
+#destinations a {
+  display: block;
+  padding: 12px 0;
+  border-top: 1px solid #dde9e3;
+  color: #076958;
+  text-decoration: none;
+  font-weight: 600;
+}
+#manual {
+  width: 100%;
+  height: 110px;
+  margin-top: 8px;
+  font-size: 16px;
+}
 i {
   background: #e0eeea;
   color: #186557;
@@ -131,18 +198,6 @@ i {
   border-radius: 50%;
   text-align: center;
   flex: none;
-}
-.pin {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  padding: 0;
-  box-shadow: 0 0 0 4px #ffffffad;
-  background: #526177;
-  color: white;
-}
-.pin.on {
-  background: #007966;
-  z-index: 1;
 }
 .line {
   margin-top: 10px;
@@ -169,16 +224,26 @@ i {
   display: block;
   font-size: 12px;
 }
-.person em {
+.person em,
+#status {
   font: 500 12px system-ui;
   color: #85500b;
   background: #fff0d7;
   padding: 5px 8px;
   border-radius: 8px;
 }
+#status.fresh,
 .person .fresh {
   background: #dff4eb;
   color: #096148;
+}
+#status.stale,
+.person .stale {
+  color: #a32924;
+  background: #ffe5e0;
+}
+#status {
+  flex: none;
 }
 .person .off {
   background: #eee;
@@ -241,12 +306,6 @@ summary {
 button {
   min-height: 44px;
 }
-.pin {
-  min-height: 36px;
-}
-#plot {
-  touch-action: manipulation;
-}
 .person span {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -286,16 +345,6 @@ button {
   }
   .share button {
     font-size: 14px;
-  }
-  #map {
-    aspect-ratio: 12/7;
-  }
-  #caption {
-    font-size: 10px;
-  }
-  #tools button {
-    min-height: 38px;
-    padding: 5px 10px;
   }
   .person small {
     font-size: 11px;

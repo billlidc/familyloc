@@ -1,15 +1,14 @@
+import { fixStatus, coordinates, locationText, destinations } from './locations.js'
+import { familyMap } from './map.js'
 const $ = (id) => document.getElementById(id)
 let access,
   device,
   state,
   selected,
   watch,
-  objectURL,
   version = 0,
-  draw = 0,
-  level = 2,
   offset = 0
-const zooms = [4, 10, 14, 16]
+const viewer = familyMap($('plot'), $('caption'), select)
 const demoHost = ['localhost', '127.0.0.1'].includes(location.hostname)
 $('demo').hidden = !demoHost
 const msg = (s) => ($('msg').textContent = s)
@@ -27,63 +26,79 @@ async function api(action, data = {}, key = access) {
     error.status = r.status
     throw error
   }
-  return action === 'map' ? r.blob() : r.json()
-}
-function clearMap() {
-  if (objectURL) URL.revokeObjectURL(objectURL)
-  objectURL = null
-  $('plot').replaceChildren()
-  $('caption').textContent = ''
-}
-async function map() {
-  const seq = ++draw
-  clearMap()
-  const rows = state.members
-  const m = rows.find((x) => x.id === selected)
-  $('tools').hidden = !m?.stamp
-  $('plus').disabled = level === 3
-  $('minus').disabled = level === 0
-  if (!m?.stamp) {
-    $('plot').textContent = '暂无共享位置'
-    return
-  }
-  const caption = $('caption')
-  if (state.map) {
-    try {
-      const blob = await api('map', { id: selected, zoom: zooms[level] })
-      if (seq !== draw) return
-      const img = new Image()
-      img.alt = '高德地图 · ' + m.name
-      img.src = objectURL = URL.createObjectURL(blob)
-      $('plot').append(img)
-      return
-    } catch {
-      if (seq !== draw) return
-    }
-  }
-  caption.textContent = (state.demo ? '模拟位置 · ' : '') + '相对位置示意（无底图） · 北 ↑'
-  const factor = 2 ** (zooms[level] - 14) * 1800
-  rows.forEach((x, i) => {
-    if (!x.stamp) return
-    const left = 50 + (x.lng - m.lng) * factor * Math.cos((m.lat * Math.PI) / 180)
-    const top = 50 - ((x.lat - m.lat) * factor * 12) / 7
-    if (left < 6 || left > 94 || top < 10 || top > 89) return
-    const b = document.createElement('button')
-    b.textContent = String.fromCharCode(65 + i)
-    b.title = x.name
-    b.className = 'pin' + (x === m ? ' on' : '')
-    b.style.left = left + '%'
-    b.style.top = top + '%'
-    b.onclick = () => select(x.id)
-    $('plot').append(b)
-  })
+  return r.json()
 }
 function select(id) {
   selected = id
-  render()
-  map()
+  render(true)
 }
-function render() {
+
+function toggleNavigation(open) {
+  $('navigate').setAttribute('aria-expanded', String(open))
+  $('destinations').hidden = !open
+}
+
+function clearFix() {
+  $('fix').hidden = true
+  $('manual').hidden = true
+  $('manual').value = ''
+  for (const id of ['lat', 'lng', 'when', 'who', 'status']) $(id).textContent = ''
+  $('destinations').querySelector('nav').replaceChildren()
+  $('copyFix').textContent = '复制位置'
+  toggleNavigation(false)
+}
+
+function showFix(m, now) {
+  const panel = $('fix')
+  if (!m?.active || !m.stamp) {
+    clearFix()
+    delete panel.dataset.sample
+    return
+  }
+  const sample = m.id + '-' + m.stamp
+  if (panel.dataset.sample !== sample) {
+    clearFix()
+    panel.dataset.sample = sample
+    const nav = $('destinations').querySelector('nav')
+    for (const [name, url] of destinations(m)) {
+      const link = document.createElement('a')
+      link.href = url
+      link.textContent = name + ' ↗'
+      link.rel = 'noopener noreferrer'
+      link.target = '_blank'
+      nav.append(link)
+    }
+  }
+  panel.hidden = false
+  const status = fixStatus(m, now)
+  $('who').textContent = m.name + ' · 最后已知位置'
+  $('status').textContent = status.label
+  $('status').className = status.tone
+  $('warning').hidden = status.tone !== 'stale'
+  $('when').textContent =
+    status.age + ' · ' + new Date(m.stamp).toLocaleString() + ' · ±' + Math.ceil(m.accuracy) + ' 米'
+  const [lat, lng] = coordinates(m)
+  $('lat').textContent = lat
+  $('lng').textContent = lng
+}
+$('navigate').onclick = () => toggleNavigation($('destinations').hidden)
+$('copyFix').onclick = async () => {
+  const m = state?.members.find((x) => x.id === selected)
+  if (!m?.active || !m.stamp) return
+  const text = locationText(m)
+  try {
+    await navigator.clipboard.writeText(text)
+    if (state?.members.includes(m) && selected === m.id) $('copyFix').textContent = '已复制'
+  } catch {
+    if (!state?.members.includes(m) || selected !== m.id) return
+    $('manual').value = text
+    $('manual').hidden = false
+    $('manual').select()
+  }
+}
+
+function render(center = false) {
+  const now = Date.now() + offset
   const rows = state.members,
     me = rows.find((x) => x.id === state.me)
   $('members').replaceChildren()
@@ -93,25 +108,28 @@ function render() {
     b.innerHTML = '<i></i><span><b></b><small></small><small></small></span><em></em>'
     b.querySelector('i').textContent = String.fromCharCode(65 + i)
     b.querySelector('b').textContent = x.name + (me === x ? ' · 我' : '')
-    const age = Math.max(0, Math.floor((Date.now() + offset - x.stamp) / 60000))
+    const status = fixStatus(x, now)
     const tag = b.querySelector('em')
-    tag.textContent = !x.active
-      ? '已暂停'
-      : !x.stamp
-        ? '等待定位'
-        : age >= 15
-          ? '已过期'
-          : '近期更新'
-    tag.className = !x.stamp ? 'off' : age < 15 ? 'fresh' : ''
+    tag.textContent = status.label
+    tag.className = status.tone
     if (x.stamp) {
       const [a, c] = b.querySelectorAll('small')
-      a.textContent = (age ? age + ' 分钟前' : '刚刚') + ' · ±' + Math.round(x.accuracy) + ' 米'
-      c.textContent =
-        new Date(x.stamp).toLocaleString() + ' · ' + x.lat.toFixed(5) + ', ' + x.lng.toFixed(5)
+      a.textContent = status.age + ' · ±' + Math.ceil(x.accuracy) + ' 米'
+      c.textContent = new Date(x.stamp).toLocaleString()
     }
     b.onclick = () => select(x.id)
     $('members').append(b)
   })
+  showFix(
+    rows.find((x) => x.id === selected),
+    now
+  )
+  try {
+    viewer.show(rows, selected, now, center)
+  } catch {
+    viewer.clear()
+    $('caption').textContent = '地图暂时不可用，仍可复制坐标或打开导航。'
+  }
   $('start').textContent = state.demo
     ? '共享模拟位置'
     : me.active
@@ -122,7 +140,7 @@ function render() {
   $('hint').textContent = state.demo
     ? '演示模式只使用虚构位置。'
     : (me.active ? '已开启。重新授权会替换设备并清空原位置。' : '默认关闭。') +
-      '网页仅在前台定位，刷新或关闭后停止采集，最后位置保留至暂停。家人可查看坐标，启用高德时坐标会发送至高德绘图。'
+      '网页仅在前台定位，刷新或关闭后停止采集，最后位置保留至暂停。家人可查看坐标，加载地图时 OpenStreetMap 会收到地图区域请求。'
 }
 function clearCredentials() {
   $('secret').type = 'password'
@@ -148,10 +166,10 @@ function stop() {
   clearCredentials()
 }
 function clearLocations() {
-  ++draw
-  clearMap()
+  viewer.clear()
+  clearFix()
+  delete $('fix').dataset.sample
   $('members').replaceChildren()
-  $('tools').hidden = true
   state = null
 }
 function logout() {
@@ -168,18 +186,19 @@ async function refresh() {
   try {
     const next = await api('list')
     if (seq !== version) return
-    const old = state
     state = next
     offset = next.now - Date.now()
     $('sync').textContent =
       '已同步 ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     if (!next.members.find((m) => m.id === next.me)?.active) stop()
-    if (!next.members.some((m) => m.id === selected))
-      selected = next.members.find((m) => m.stamp)?.id || next.me
+    const chosen = next.members.find((m) => m.id === selected)
+    if (!chosen || (!chosen.stamp && next.members.some((m) => m.stamp))) {
+      selected =
+        next.members.filter((m) => m.stamp).sort((a, b) => b.stamp - a.stamp)[0]?.id || next.me
+    }
     $('home').hidden = $('out').hidden = false
     $('login').hidden = true
     render()
-    if (JSON.stringify(old?.members) !== JSON.stringify(next.members)) map()
   } catch (e) {
     if (seq !== version) return
     $('sync').textContent = '同步失败'
@@ -212,14 +231,6 @@ $('refresh').onclick = () => {
     msg('')
     refresh()
   }
-}
-$('plus').onclick = () => {
-  level = Math.min(3, level + 1)
-  map()
-}
-$('minus').onclick = () => {
-  level = Math.max(0, level - 1)
-  map()
 }
 // A denied permission request must leave an already paired phone untouched.
 // Discard the permission probe. Only samples after server consent may be sent.

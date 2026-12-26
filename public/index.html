@@ -3,13 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="referrer" content="no-referrer" />
+    <meta name="referrer" content="strict-origin" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>FamilyLoc</title>
+    <link rel="stylesheet" href="/leaflet/leaflet.css" />
     <link rel="stylesheet" href="/style.css" />
+    <script defer src="/leaflet/leaflet.js"></script>
     <script type="module" src="/app.js"></script>
   </head>
   <body>
@@ -24,7 +26,10 @@
       </header>
       <form id="login">
         <h1>家人在哪里？</h1>
-        <p>输入你的个人访问码。登录后可自行决定是否共享位置。</p>
+        <p>
+          输入你的个人访问码。登录后可自行决定是否共享位置。地图由 OpenStreetMap
+          提供，加载时会请求浏览区域的地图图块。
+        </p>
         <input
           type="password"
           id="code"
@@ -36,13 +41,38 @@
         <button hidden type="button" id="demo">用虚构数据体验</button>
       </form>
       <div id="home" hidden>
-        <section id="map">
+        <section id="map" aria-label="家庭位置地图">
           <div id="plot"></div>
-          <div id="tools">
-            <button id="plus" aria-label="放大">＋</button
-            ><button id="minus" aria-label="缩小">−</button>
+          <button id="fit" hidden>查看全部</button>
+        </section>
+        <small role="status" id="caption"></small>
+        <section id="fix" hidden>
+          <div class="line">
+            <h2 id="who"></h2>
+            <em id="status"></em>
           </div>
-          <small id="caption"></small>
+          <p id="when"></p>
+          <p id="warning" hidden>位置已过期，可能已离开该地点。请先联系本人确认。</p>
+          <div class="coords">
+            <div>纬度 <b id="lat"></b></div>
+            <div>经度 <b id="lng"></b></div>
+          </div>
+          <div class="actions">
+            <button
+              id="navigate"
+              class="primary"
+              aria-expanded="false"
+              aria-controls="destinations"
+            >
+              打开导航
+            </button>
+            <button id="copyFix">复制位置</button>
+          </div>
+          <textarea id="manual" readonly hidden aria-label="手动复制位置"></textarea>
+          <div id="destinations" hidden>
+            <p>打开后会把最后已知坐标发送至所选地图。高德打开标记后请点「导航」。</p>
+            <nav></nav>
+          </div>
         </section>
         <div class="line">
           <h2>家庭成员</h2>

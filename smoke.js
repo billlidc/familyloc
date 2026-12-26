@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { hash } from './api.js'
 export async function smoke(port) {
   const base = 'http://127.0.0.1:' + port
-  for (const path of ['/', '/app.js', '/style.css']) {
+  for (const path of ['/', '/app.js', '/style.css', '/locations.js', '/map.js']) {
     const r = await fetch(base + path)
     assert.equal(r.status, 200)
     assert((await r.text()).length > 200)
