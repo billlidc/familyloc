@@ -2,7 +2,7 @@
 
 ## FamilyLoc 当前方案
 
-Vercel 静态 public 目录和一个 Node 函数 api/family.js，使用 Supabase Data API 调用两个受限 RPC。familyloc.members 位于私有 schema，启用 RLS，浏览器角色不可调用 RPC。服务端密钥绕过 RLS，家庭隔离由 api.js 强制执行。只给可信生产部署配置密钥。前端无需 Supabase SDK。生产建库使用 supabase/setup.sql，本地演示使用 schema.sql。
+Vercel 静态 public 目录和一个 Node 函数 api/family.js，使用 Supabase Data API 调用两个受限 RPC。familyloc.members 位于私有 schema，启用 RLS，浏览器角色不可调用 RPC。服务端密钥绕过 RLS，数据库按访问码摘要关联本家庭，单条查询完成授权和成员读取。API 只返回指定展示字段。只给可信生产部署配置密钥。前端无需 Supabase SDK。生产建库使用 supabase/setup.sql，本地演示使用 schema.sql。
 
 iPhone 优先用 [Overland](https://overland.p3k.app/api) 的 Bearer 和 GeoJSON。取 locations 与 current 中最新有效点，不保留批次，最多接收 1 MiB。推荐 Only Latest。Android 可使用 OwnTracks。临时局域网接收器仅验证上传，不写入数据库。生产必须使用 HTTPS。
 
@@ -33,4 +33,4 @@ iPhone 优先用 [Overland](https://overland.p3k.app/api) 的 Bearer 和 GeoJSON
 
 在常用工作目录未找到归灯源码，核对了 [归灯服务端](https://github.com/619dev/guideng)、[iOS](https://github.com/619dev/guideng-ios)、[Android](https://github.com/619dev/guideng-android) 仓库说明。借鉴原始 GPS 入库、地图展示再转换、原生单通道上传和失败退避，不引入轨迹和常驻管理后台。
 
-[W3C Geolocation](https://www.w3.org/TR/geolocation/) 要求安全上下文和授权，位置更新受文档可见性限制。PWA 安装无法保证锁屏持续上传。先用 [OwnTracks HTTP](https://owntracks.org/booklet/tech/http/) 的 Basic 认证和 JSON，设备码作为密码，忽略 tid/topic，成功与重复均回复空数组。无 MQTT。原生秒级时间戳使授权当秒样本可能被丢弃，等待下一点。[Traccar Client](https://www.traccar.org/osmand/) 支持 OsmAnd 协议，兼容时需额外验证客户端版本和认证，避免 URL 携带秘密，当前未接入。两端安装渠道、电量策略、后台授权和网络行为仍待验证。
+[W3C Geolocation](https://www.w3.org/TR/geolocation/) 要求安全上下文和授权，位置更新受文档可见性限制。PWA 安装无法保证锁屏持续上传。Android 可用 [OwnTracks HTTP](https://owntracks.org/booklet/tech/http/) 的 Basic 认证和 JSON，设备码作为密码，忽略 tid/topic，成功与重复均回复空数组。无 MQTT。原生秒级时间戳使授权当秒样本可能被丢弃，等待下一点。[Traccar Client](https://www.traccar.org/osmand/) 支持 OsmAnd 协议，兼容时需额外验证客户端版本和认证，避免 URL 携带秘密，当前未接入。两端安装渠道、电量策略、后台授权和网络行为仍待验证。

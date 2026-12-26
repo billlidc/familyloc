@@ -4,15 +4,21 @@ A private family location viewer with a Chinese mobile interface, foreground bro
 
 ## Local demo
 
-Use Node.js 22.13+ from the project root. No package installation is required.
+Use Node.js 22.13+ from the project root. The demo has no runtime dependencies. Run npm ci once for the PostgreSQL test dependency.
 
 ```sh
+npm ci
 npm test
+npm run dev -- --verify-http
 npm run build
 npm run dev
 ```
 
 Open http://127.0.0.1:8787 and select 用虚构数据体验. The SQLite demo uses fictional samples only. The printed demo codes are predictable. Never expose this service to the internet. Use Ctrl+C to stop.
+
+The test suite runs the same API behavior against SQLite and the actual Supabase SQL functions in PGlite. The Supabase network gateway and AMap responses are simulated. The HTTP check starts a temporary loopback server, tests pairing and revocation, then exits. The build verifies the static directory and imports the Vercel entry point. It does not deploy.
+
+Optional DOM regression test with jsdom available locally (verified with 16.7.0) — run `node checks/ui.mjs`. To use an existing installation outside the project, set `JSDOM_MODULE` to the absolute path of its JS entry point. No user location or network access is needed.
 
 ## Test Overland from an iPhone on the same trusted network
 
@@ -20,12 +26,14 @@ Stop any running demo first. Run `npm run dev -- --phone-test` on the Mac. Open 
 
 1. Check the Mac's displayed LAN address on the iPhone in Safari without the /api/family suffix. Allow Local Network access if prompted. A connected page verifies reachability.
 2. In Overland Settings, set Server URL to the full displayed URL ending in /api/family. Use the temporary Access Token. Choose Only Latest logging and leave query parameters off. Avoid uploading a preexisting private queue.
-3. Only on trusted Wi-Fi, enable tracking, wait for a fix and tap Send Now. HTTP is unencrypted. The test validates the payload, discards coordinates and displays a count and time on the Mac. It does not update the demo map, call cloud services or test permanent storage.
+3. Only on trusted Wi-Fi, enable tracking, wait for a fix and tap Send Now. HTTP is unencrypted. The test validates the payload, discards coordinates and counts fresh timestamps separately from duplicate or older samples on the Mac. It does not update the demo map, call cloud services or test permanent storage.
 4. Turn off tracking, remove the temporary configuration and stop the server. Use HTTPS for regular sharing. If the phone blocks HTTP, use the HTTPS deployment instead of disabling protections.
 
 ## Supabase setup
 
 Use a dedicated free project with Data API enabled. Leave automatic table grants disabled. In that project's SQL Editor, run [supabase/setup.sql](supabase/setup.sql) as a single script. It creates a private schema with RLS and two server-only RPCs. No existing application tables need to change. The root schema.sql is for SQLite only.
+
+This release changes how the read function scopes family membership. Reapply the complete setup script before using the new handler, even if the project was initialized with an earlier version. It preserves member rows. To roll back, restore both the earlier functions and their matching API code.
 
 Run locally for each consenting member, using the same family identifier for relatives and distinct identifiers for unrelated families.
 

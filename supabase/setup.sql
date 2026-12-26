@@ -18,14 +18,19 @@ grant select, update on familyloc.members to service_role;
 -- service_role bypasses RLS. Both functions use the caller's privileges.
 create or replace function public.familyloc_read(criteria jsonb)
 returns jsonb language sql stable security invoker set search_path = '' as $$
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'id',id,'name',name,'family',family,'lat',lat,'lng',lng,
-    'stamp',stamp,'accuracy',accuracy,'active',device_hash is not null
-  )), '[]'::jsonb)
-  from familyloc.members
-  where access_hash = criteria->>'access_hash'
-     or device_hash = criteria->>'device_hash'
-     or family = criteria->>'family';
+  -- Resolve membership and authorization in the same statement. An arbitrary
+  -- family identifier is never sufficient to retrieve the group's locations.
+  select case when criteria ? 'device_hash' then
+    case when exists (select 1 from familyloc.members where device_hash=criteria->>'device_hash')
+      then '[true]'::jsonb else '[]'::jsonb end
+  else (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'id',m.id,'name',m.name,'lat',m.lat,'lng',m.lng,'is_self',m.id=owner.id,
+      'stamp',m.stamp,'accuracy',m.accuracy,'active',m.device_hash is not null
+    )), '[]'::jsonb)
+    from familyloc.members owner join familyloc.members m on m.family=owner.family
+    where owner.access_hash = criteria->>'access_hash'
+  ) end;
 $$;
 
 create or replace function public.familyloc_update(criteria jsonb, changes jsonb)
