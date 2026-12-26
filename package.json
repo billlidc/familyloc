@@ -1,0 +1,1 @@
+{"name":"familyloc","private":true,"type":"module","scripts":{"dev":"node --env-file-if-exists=.env local.js","test":"node --test","build":"node build.js"},"engines":{"node":">=22.13"}}
