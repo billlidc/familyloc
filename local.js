@@ -44,7 +44,7 @@ export function server(store,env){
  })
 }
 if(import.meta.url===pathToFileURL(process.argv[1]).href){
- if(process.argv.includes('--phone-test'))await import('./phone-test.js')
+ if(process.argv.includes('--phone-test'))await import('./lan-receiver.js')
  const port=Number(process.env.PORT||8787)
  server(localStore('demo.sqlite'),{demo:true,AMAP_KEY:process.env.AMAP_KEY}).listen(port,'127.0.0.1',()=>{
   smoke(port).catch(e=>{console.error(e);process.exit(1)})
